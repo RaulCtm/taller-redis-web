@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller Redis · Pub/Sub y Streams</title>
+<link rel="stylesheet" href="/assets/styles.css">
+<script defer src="/assets/lab.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand"><span></span> Taller Redis</p>
+    <h1>Una visita mientras estás fuera</h1>
+    <p class="intro">Publicad el mismo evento de dos formas y comprobad qué puede recuperar el receptor al volver.</p>
+  </header>
+
+  <form id="setup">
+    <label>Clave de clase <input id="key" type="password" maxlength="160" required autocomplete="off"></label>
+    <label>Código de pareja <input id="room" placeholder="P01" maxlength="10" required autocomplete="off" autocapitalize="characters" pattern="[A-Za-z0-9]{2,10}"></label>
+    <button type="submit">Entrar</button>
+    <p id="setup-error" role="alert"></p>
+  </form>
+
+  <div id="workshop" hidden>
+    <div class="roomline">
+      <strong id="room-label"></strong>
+      <button type="button" id="change-room" class="secondary">Cambiar pareja</button>
+    </div>
+    <p class="how">Usad el mismo código en ambos portátiles. Una persona maneja el receptor A y la otra el emisor B.</p>
+    <div class="grid">
+      <section aria-labelledby="pub-title">
+        <p class="eyebrow">Primera prueba</p>
+        <h2 id="pub-title">Pub/Sub</h2>
+        <ol class="steps">
+          <li>A se suscribe. B envía <code>visita-1</code>.</li>
+          <li>A se desconecta. B envía <code>visita-2</code>.</li>
+          <li>A vuelve a suscribirse. B envía <code>visita-3</code>.</li>
+        </ol>
+        <div class="role">
+          <h3><b>A</b> Receptor <small id="state" aria-live="polite">Fuera</small></h3>
+          <div class="actions">
+            <button id="listen" type="button">Suscribirme</button>
+            <button id="leave" type="button" class="secondary" disabled>Desconectarme</button>
+          </div>
+          <div id="pub-rx" class="console" role="log" aria-label="Consola A: suscripción" tabindex="0"></div>
+        </div>
+        <div class="role">
+          <h3><b>B</b> Emisor</h3>
+          <div class="actions" id="publish-actions">
+            <button type="button" data-send="visita-1" class="secondary">Enviar visita-1</button>
+            <button type="button" data-send="visita-2" class="secondary">Enviar visita-2</button>
+            <button type="button" data-send="visita-3" class="secondary">Enviar visita-3</button>
+          </div>
+          <div id="pub-tx" class="console" role="log" aria-label="Consola B: publicación" tabindex="0"></div>
+        </div>
+      </section>
+      <section aria-labelledby="stream-title">
+        <p class="eyebrow">Segunda prueba</p>
+        <h2 id="stream-title">Streams</h2>
+        <ol class="steps">
+          <li>A deja de escuchar Pub/Sub.</li>
+          <li>B guarda <code>visita-2</code> en el Stream.</li>
+          <li>A consulta el historial al volver.</li>
+        </ol>
+        <div class="role">
+          <h3><b>B</b> Emisor</h3>
+          <div class="actions"><button id="append" type="button">Guardar visita-2</button></div>
+          <div id="stream-tx" class="console" role="log" aria-label="Consola B: escritura en Stream" tabindex="0"></div>
+        </div>
+        <div class="role">
+          <h3><b>A</b> Receptor</h3>
+          <div class="actions"><button id="history" type="button" class="secondary">Leer el historial</button></div>
+          <div id="stream-rx" class="console" role="log" aria-label="Consola A: historial del Stream" tabindex="0"></div>
+        </div>
+      </section>
+    </div>
+    <p class="question">¿Dónde pudiste recuperar <code>visita-2</code> después de volver?</p>
+  </div>
+</main>
+</body>
+</html>

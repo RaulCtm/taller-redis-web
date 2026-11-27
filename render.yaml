@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: taller-redis-pubsub-streams
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: LAB_KEY
+        generateValue: true
