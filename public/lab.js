@@ -1,14 +1,33 @@
 "use strict";
 
 const el = (id) => document.getElementById(id);
-const controls = [...document.querySelectorAll("[data-send]"), el("append"), el("history")];
-const panels = ["pub-rx", "pub-tx", "stream-rx", "stream-tx"];
+const panels = ["set-log", "string-log", "hash-log", "pub-rx", "pub-tx", "stream-rx", "stream-tx"];
+const sections = ["data", "pub", "stream"];
 const fragment = new URLSearchParams(location.hash.slice(1));
 let room = "";
 let classKey = "";
 let socket = null;
+let session = 0;
 el("key").value = fragment.get("clave") ?? "";
 el("room").value = fragment.get("pareja") ?? "";
+
+const activate = (name, focus = true) => {
+    for (const page of sections) {
+        el(page + "-page").hidden = page !== name;
+    }
+    for (const button of document.querySelectorAll("#practice-nav [data-page]")) {
+        if (button.dataset.page === name) {
+            button.setAttribute("aria-current", "step");
+        } else {
+            button.removeAttribute("aria-current");
+        }
+    }
+    if (focus) el(name + "-title").focus();
+};
+
+for (const button of document.querySelectorAll("[data-page]")) {
+    button.addEventListener("click", () => activate(button.dataset.page));
+}
 
 function log(panel, message, type = "") {
     const output = el(panel);
@@ -29,8 +48,8 @@ async function request(path, key, message) {
         options.body = JSON.stringify(message);
     }
     const response = await fetch(path, options);
-    const result = await response.json();
-    if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !Object.keys(result).length) {
         throw new Error(typeof result.detail === "string" ? result.detail : "No se pudo completar el paso.");
     }
     return result;
@@ -55,8 +74,8 @@ el("setup").addEventListener("submit", async (event) => {
         el("setup").hidden = true;
         el("workshop").hidden = false;
         el("room-label").textContent = "Pareja " + room;
-        el("room-label").setAttribute("tabindex", "-1");
-        el("room-label").focus();
+        session++;
+        activate("data");
     } catch (error) {
         el("setup-error").textContent = error.message;
     } finally {
@@ -69,6 +88,8 @@ el("change-room").addEventListener("click", () => {
         socket.close();
         socket = null;
     }
+    session++;
+    classKey = "";
     el("workshop").hidden = true;
     el("setup").hidden = false;
     panels.forEach((id) => el(id).replaceChildren());
@@ -117,20 +138,22 @@ el("leave").addEventListener("click", () => {
 });
 
 async function execute(button, panel, command, run) {
-    const currentRoom = room;
+    const currentSession = session;
     button.disabled = true;
-    log(panel, "> " + command, "command");
+    if (command) log(panel, "> " + command, "command");
     try {
         const lines = await run();
-        if (room === currentRoom && !el("workshop").hidden) lines.forEach((line) => log(panel, line));
+        if (session === currentSession) {
+            lines.forEach((line) => log(panel, ...(Array.isArray(line) ? line : [line])));
+        }
     } catch (error) {
-        if (room === currentRoom && !el("workshop").hidden) log(panel, error.message, "error");
+        if (session === currentSession) log(panel, error.message, "error");
     } finally {
         button.disabled = false;
     }
 }
 
-controls.filter((button) => button.dataset.send).forEach((button) => {
+document.querySelectorAll("[data-send]").forEach((button) => {
     button.addEventListener("click", () => {
         const event = button.dataset.send;
         execute(button, "pub-tx", "PUBLISH lab:" + room + ":panel " + event, async () => {
@@ -154,3 +177,58 @@ el("history").addEventListener("click", () => {
         return entries.length ? entries.map(({ id, event }) => id + " · evento: " + event) : ["(historial vacío)"];
     });
 });
+
+
+const sampleMembers = { lunes: "ana, luis, marta", martes: "ana, diego" };
+const fieldValues = { plan: ["basico", "pro"], pais: ["ES", "MX", "BO"] };
+el("set-day").addEventListener("change", (event) => {
+    el("members").value = sampleMembers[event.target.value];
+});
+el("field").addEventListener("change", (event) => {
+    el("field-value").replaceChildren(...fieldValues[event.target.value].map((value) => new Option(value)));
+});
+
+const dataActions = {
+    set: ["string-log", () => el("counter").value],
+    get: ["string-log"],
+    incr: ["string-log"],
+    hset: ["hash-log", () => el("field-value").value],
+    hgetall: ["hash-log"],
+    sadd: ["set-log", () => el("members").value],
+    smembers: ["set-log"],
+    sismember: ["set-log", () => el("member").value],
+    sinter: ["set-log"],
+};
+
+function formatData(operation, result) {
+    if (operation === "sadd") return result === 1 ? "(integer) 1 · 1 miembro nuevo" : "(integer) " + result + " · " + result + " miembros nuevos";
+    if (operation === "sismember") return "(integer) " + result + (result ? " · Sí pertenece al conjunto" : " · No pertenece al conjunto");
+    if (operation === "hset") return "(integer) " + result + (result ? " · Campo nuevo" : " · El campo ya existía");
+    if (result === null) return "(nil) · Todavía no hay un valor guardado";
+    if (Array.isArray(result)) return result.length ? result.join(", ") : "(conjunto vacío)";
+    if (typeof result === "object") {
+        const pairs = Object.entries(result);
+        return pairs.length ? pairs.map(([key, value]) => key + " = " + value).join(" · ") : "(perfil vacío)";
+    }
+    return String(result);
+}
+
+function runExercise(button) {
+    const operation = button.dataset.op;
+    const [panel, readValue] = dataActions[operation];
+    const values = { room, operation, group: el("set-day").value, field: el("field").value, value: readValue?.() ?? "" };
+    execute(button, panel, null, async () => {
+        const { command, result } = await request("/api/data", classKey, values);
+        return [["> " + command, "command"], formatData(operation, result)];
+    });
+}
+
+for (const form of document.querySelectorAll("form.exercise-form")) {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        runExercise(event.submitter ?? form.querySelector("[type=submit]"));
+    });
+}
+for (const button of document.querySelectorAll("[data-op][type=button]")) {
+    button.addEventListener("click", () => runExercise(button));
+}

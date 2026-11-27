@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taller Redis · Pub/Sub y Streams</title>
-<link rel="stylesheet" href="/assets/styles.css">
-<script defer src="/assets/lab.js"></script>
+<title>Taller Redis · De los datos a los eventos</title>
+<link rel="stylesheet" href="/assets/styles.css?v=2">
+<script defer src="/assets/lab.js?v=2"></script>
 </head>
 <body>
 <main>
   <header>
-    <p class="brand"><span></span> Taller Redis</p>
-    <h1>Una visita mientras estás fuera</h1>
-    <p class="intro">Publicad el mismo evento de dos formas y comprobad qué puede recuperar el receptor al volver.</p>
+    <p class="brand"><span></span> Taller Redis · 15 minutos</p>
+    <h1>De los datos a los eventos</h1>
+    <p class="intro">Vais a guardar visitas de una web y consultar qué usuarios volvieron. Después enviaréis un aviso mientras una persona está desconectada, para ver qué puede recuperar al volver.</p>
   </header>
 
   <form id="setup">
     <label>Clave de clase <input id="key" type="password" maxlength="160" required autocomplete="off"></label>
     <label>Código de pareja <input id="room" placeholder="P01" maxlength="10" required autocomplete="off" autocapitalize="characters" pattern="[A-Za-z0-9]{2,10}"></label>
     <button type="submit">Entrar</button>
+    <p class="access-note">Usad la clave que os dé el ponente. Los dos miembros de la pareja escriben el mismo código para trabajar sobre los mismos datos.</p>
     <p id="setup-error" role="alert"></p>
   </form>
 
@@ -27,16 +28,98 @@
       <strong id="room-label"></strong>
       <button type="button" id="change-room" class="secondary">Cambiar pareja</button>
     </div>
-    <p class="how">Usad el mismo código en ambos portátiles. Una persona maneja el receptor A y la otra el emisor B.</p>
-    <div class="grid">
-      <section aria-labelledby="pub-title">
-        <p class="eyebrow">Primera prueba</p>
-        <h2 id="pub-title">Pub/Sub</h2>
-        <ol class="steps">
-          <li>A se suscribe. B envía <code>visita-1</code>.</li>
-          <li>A se desconecta. B envía <code>visita-2</code>.</li>
-          <li>A vuelve a suscribirse. B envía <code>visita-3</code>.</li>
-        </ol>
+    <nav id="practice-nav" aria-label="Ejercicios">
+      <button type="button" data-page="data" aria-controls="data-page" aria-current="step">1 · Guardar datos</button>
+      <button type="button" data-page="pub" aria-controls="pub-page">2 · Pub/Sub</button>
+      <button type="button" data-page="stream" aria-controls="stream-page">3 · Streams</button>
+    </nav>
+
+    <section id="data-page" class="lesson" aria-labelledby="data-title">
+      <p class="eyebrow">1 · Guardar y consultar</p>
+      <h2 id="data-title" tabindex="-1">¿Quién volvió el martes?</h2>
+      <p class="explain">Vamos a crear dos <strong>conjuntos (Sets)</strong> con las visitas de dos días. Una <strong>clave</strong> le da un nombre a cada conjunto. Si Ana entra tres veces el lunes, ese conjunto guarda su identificador una sola vez.</p>
+      <ol class="steps">
+        <li><strong>A</strong> añade los visitantes del lunes. <strong>B</strong> cambia el día a martes y añade los del martes.</li>
+        <li>Pulsad <strong>Imprimir conjunto</strong> para ver qué guardó Redis. Volved a añadir un nombre existente y comprobad cuántos miembros nuevos devuelve.</li>
+        <li>Pulsad <strong>Ver quién volvió</strong> para comparar los dos días.</li>
+      </ol>
+      <div class="exercise-grid">
+        <div>
+          <form id="set-form" class="exercise-form">
+            <label>Día
+              <select id="set-day"><option value="lunes">Lunes</option><option value="martes">Martes</option></select>
+            </label>
+            <label>Identificadores separados por comas
+              <input id="members" maxlength="180" value="ana, luis, marta" autocomplete="off">
+            </label>
+            <div class="actions">
+              <button type="submit" data-op="sadd">Añadir al conjunto</button>
+              <button type="button" data-op="smembers" class="secondary">Imprimir conjunto</button>
+              <button type="button" data-op="sinter" class="secondary">Ver quién volvió</button>
+            </div>
+          </form>
+          <div class="exercise-form">
+            <label>Identificador que quieres comprobar
+              <input id="member" maxlength="20" value="ana" autocomplete="off">
+            </label>
+            <button type="button" data-op="sismember" class="secondary">Comprobar pertenencia</button>
+          </div>
+        </div>
+        <div>
+          <h3>Consola del conjunto</h3>
+          <p class="caption">Verás qué comando ejecutó Redis y qué devolvió. Los miembros se muestran ordenados para leerlos. El Set en Redis carece de un orden garantizado.</p>
+          <div id="set-log" class="console" role="log" aria-label="Resultados de conjuntos" tabindex="0"></div>
+          <details>
+            <summary>Comprobar con los datos de ejemplo</summary>
+            <p>Con <code>ana, luis, marta</code> el lunes y <code>ana, diego</code> el martes, el resultado de la intersección es <strong>ana</strong>. Con <code>SISMEMBER</code>, <code>1</code> significa «sí pertenece» y <code>0</code>, «no aparece».</p>
+          </details>
+        </div>
+      </div>
+      <details class="extra">
+        <summary>Ampliación opcional · String y Hash</summary>
+        <p class="explain">Un <strong>String</strong> guarda un solo valor. Lo usamos como contador cuando ese valor es un entero. Un <strong>Hash</strong> junta varios campos bajo una sola clave, como el país y el plan de un perfil.</p>
+        <div class="exercise-grid">
+          <div>
+            <h3>String · Contador de visitas</h3>
+            <p>Guarda <code>10</code> con <code>SET</code>, lee con <code>GET</code>, suma uno con <code>INCR</code> y vuelve a leer. Una de las dos personas puede incrementar y la otra leer desde su portátil.</p>
+            <form id="string-form" class="exercise-form">
+              <label>Valor inicial <input id="counter" type="number" min="0" max="999999" step="1" required value="10"></label>
+              <div class="actions">
+                <button type="submit" data-op="set">Guardar contador</button>
+                <button type="button" data-op="get" class="secondary">Leer contador</button>
+                <button type="button" data-op="incr" class="secondary">Sumar 1</button>
+              </div>
+            </form>
+            <div id="string-log" class="console" role="log" aria-label="Resultados del contador" tabindex="0"></div>
+          </div>
+          <div>
+            <h3>Hash · Perfil de un cliente</h3>
+            <p>Guarda <code>pais ES</code> y luego <code>plan basico</code>. Imprime el perfil, cambia el plan a <code>pro</code> y comprueba que el país sigue igual.</p>
+            <div class="exercise-form">
+              <label>Campo <select id="field"><option value="plan">plan</option><option value="pais">pais</option></select></label>
+              <label>Valor <select id="field-value"><option>basico</option><option>pro</option></select></label>
+              <div class="actions">
+                <button type="button" data-op="hset">Guardar campo</button>
+                <button type="button" data-op="hgetall" class="secondary">Imprimir perfil</button>
+              </div>
+            </div>
+            <div id="hash-log" class="console" role="log" aria-label="Resultados del perfil" tabindex="0"></div>
+          </div>
+        </div>
+      </details>
+      <div class="lesson-next"><button type="button" data-page="pub">Seguir con Pub/Sub →</button></div>
+    </section>
+
+    <section id="pub-page" class="lesson" aria-labelledby="pub-title" hidden>
+      <p class="eyebrow">2 · Avisos en directo</p>
+      <h2 id="pub-title" tabindex="-1">Pub/Sub · ¿Quién estaba escuchando?</h2>
+      <p class="explain">Imaginad un panel que necesita el aviso «acaba de llegar una visita». El <strong>emisor B</strong> publica ese aviso con <code>PUBLISH</code> en un <strong>canal</strong>, un nombre que los dos conocéis. El <strong>receptor A</strong> usa <code>SUBSCRIBE</code> para escuchar ese canal. Pub/Sub entrega el mensaje a quienes están suscritos en ese instante.</p>
+      <ol class="steps">
+        <li><strong>A</strong> pulsa <strong>Suscribirme</strong> y espera a ver «Escuchando». <strong>B</strong> envía <code>visita-1</code>. A debe verla en su consola.</li>
+        <li><strong>A</strong> pulsa <strong>Desconectarme</strong> y espera a ver «Fuera». <strong>B</strong> envía <code>visita-2</code> y comprueba el número de receptores.</li>
+        <li><strong>A</strong> vuelve a suscribirse. <strong>B</strong> envía <code>visita-3</code>. A comprueba qué visitas aparecen.</li>
+      </ol>
+      <div class="exercise-grid">
         <div class="role">
           <h3><b>A</b> Receptor <small id="state" aria-live="polite">Fuera</small></h3>
           <div class="actions">
@@ -54,15 +137,24 @@
           </div>
           <div id="pub-tx" class="console" role="log" aria-label="Consola B: publicación" tabindex="0"></div>
         </div>
-      </section>
-      <section aria-labelledby="stream-title">
-        <p class="eyebrow">Segunda prueba</p>
-        <h2 id="stream-title">Streams</h2>
-        <ol class="steps">
-          <li>A deja de escuchar Pub/Sub.</li>
-          <li>B guarda <code>visita-2</code> en el Stream.</li>
-          <li>A consulta el historial al volver.</li>
-        </ol>
+      </div>
+      <details>
+        <summary>¿Qué significa el 0 que devuelve PUBLISH?</summary>
+        <p>En este taller, el número dice cuántos clientes recibieron el aviso. <code>0</code> significa que nadie estaba suscrito al publicarlo. A ve <code>visita-1</code> y <code>visita-3</code>. Al volver a suscribirse, empieza a escuchar mensajes nuevos. Para poder leer <code>visita-2</code> más tarde, tendremos que guardarla.</p>
+      </details>
+      <div class="lesson-next"><button type="button" data-page="stream">Seguir con Streams →</button></div>
+    </section>
+
+    <section id="stream-page" class="lesson" aria-labelledby="stream-title" hidden>
+      <p class="eyebrow">3 · Historial de eventos</p>
+      <h2 id="stream-title" tabindex="-1">Streams · ¿Qué pasó mientras estabas fuera?</h2>
+      <p class="explain">Un <strong>Stream</strong> guarda eventos en un historial ordenado. Aquí B añade <code>visita-2</code> con <code>XADD</code>. Redis devuelve un <strong>ID</strong> para esa entrada. Al volver, A usa <code>XRANGE</code> para leer las entradas que siguen guardadas. Los símbolos <code>-</code> y <code>+</code> piden el rango completo, desde la primera entrada hasta la última.</p>
+      <ol class="steps">
+        <li><strong>A</strong> pulsa <strong>Desconectarme</strong> en Pub/Sub si todavía está escuchando. Si queréis, puede cerrar la pestaña y volver a entrar con el mismo código.</li>
+        <li><strong>B</strong> pulsa <strong>Guardar visita-2</strong> y se fija en el ID que devuelve Redis.</li>
+        <li><strong>A</strong> pulsa <strong>Leer el historial</strong>. Comparad el ID que ve con el que recibió B.</li>
+      </ol>
+      <div class="exercise-grid">
         <div class="role">
           <h3><b>B</b> Emisor</h3>
           <div class="actions"><button id="append" type="button">Guardar visita-2</button></div>
@@ -73,9 +165,13 @@
           <div class="actions"><button id="history" type="button" class="secondary">Leer el historial</button></div>
           <div id="stream-rx" class="console" role="log" aria-label="Consola A: historial del Stream" tabindex="0"></div>
         </div>
-      </section>
-    </div>
-    <p class="question">¿Dónde pudiste recuperar <code>visita-2</code> después de volver?</p>
+      </div>
+      <p class="question">¿Qué usaríais para refrescar un panel en directo? ¿Y para llevar un historial de visitas que se pueda consultar después?</p>
+      <details>
+        <summary>Conclusión y una distinción importante</summary>
+        <p>Para refrescar el panel, Pub/Sub puede ser suficiente: el navegador puede recargar el estado al volver. Para releer visitas, usad un Stream. Hoy comprobamos la desconexión del receptor mientras Redis sigue funcionando. Si se reinicia Redis, recuperar el historial depende de cómo se haya configurado la persistencia. En este taller el historial es temporal.</p>
+      </details>
+    </section>
   </div>
 </main>
 </body>

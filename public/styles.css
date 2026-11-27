@@ -23,18 +23,17 @@ h2 { line-height: 1.12; font-size: 2.25rem; margin: .1rem 0 1.05rem; }
 form, .roomline, .actions { display: flex; gap: .7rem; flex-wrap: wrap; align-items: end; }
 form { margin-top: 1.4rem; }
 label { display: grid; gap: .3rem; font-weight: 650; }
-input, button { min-height: 2.65rem; font: inherit; border-radius: .28rem; padding: .4rem .65rem; }
-input { color: var(--ink); background: #fff; border: 1px solid #6a7d95; }
+input, select, button { min-height: 2.65rem; font: inherit; border-radius: .28rem; padding: .4rem .65rem; }
+input, select { color: var(--ink); background: #fff; border: 1px solid #6a7d95; }
 #room { width: 9rem; }
 button { background: var(--red); border: 1px solid var(--red); color: #fff; cursor: pointer; font-weight: 700; }
 button.secondary { background: #fff; color: var(--ink); border-color: #6a7d95; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid #0076af; outline-offset: 3px; }
 .roomline { align-items: center; justify-content: space-between; margin-top: 1.2rem; }
-.how { margin: .55rem 0 1.4rem; }
-.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(1.25rem,4vw,3rem); }
-section { border-top: 2px solid var(--ink); padding-top: .9rem; }
-.steps { min-height: 6.5em; padding-left: 1.5rem; margin: 0 0 .8rem; }
+.lesson { border-top: 2px solid var(--ink); padding-top: 1.15rem; }
+.steps { padding-left: 1.5rem; margin: 1rem 0; max-width: 90ch; }
+.steps li { padding: .16rem 0; }
 .role { margin: .7rem 0 1rem; border-top: 1px solid var(--line); padding-top: .65rem; }
 h3 { font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
 h3 b { width: 1.75rem; text-align: center; color: var(--ink); background: #f6e2af; }
@@ -45,5 +44,23 @@ small { margin-left: auto; color: #43516a; }
 .console .error { color: #ffc1ba; }
 code { font-family: ui-monospace, Consolas, monospace; }
 .question { margin: 1rem 0 .5rem; border-left: 5px solid var(--red); padding: .35rem .65rem; font-size: 1.15rem; font-weight: 700; }
-@media (max-width: 770px) { .grid { grid-template-columns: 1fr; } .steps { min-height: 0; } }
 #setup-error { flex-basis: 100%; color: #9e1735; }
+
+.access-note, #setup-error { flex-basis: 100%; }
+p:empty { display: none; }
+#practice-nav { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1rem 0 1.35rem; }
+#practice-nav button { background: #fff; border-color: #6a7d95; color: var(--ink); }
+#practice-nav button[aria-current="step"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.exercise-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(1.25rem,4vw,3rem); }
+.exercise-form { margin: .7rem 0 1rem; display: grid; align-items: start; gap: .6rem; }
+.exercise-form label { max-width: 29rem; }
+.exercise-form input, .exercise-form select { width: 100%; }
+.explain { max-width: 84ch; }
+.caption { margin-top: .3rem; color: #42536a; }
+details { margin: .9rem 0; border-top: 1px solid var(--line); padding-top: .6rem; }
+summary { cursor: pointer; font-weight: 720; color: var(--red); width: fit-content; }
+details p { margin: .35rem 0 .85rem; }
+.extra { margin: 1.2rem 0; }
+.lesson-next { margin: 1rem 0 0; }
+.console:empty::before { content: "Aquí aparece la respuesta de Redis."; color: #d5deea; }
+@media (max-width: 770px) { .exercise-grid { grid-template-columns: 1fr; gap: .65rem; } }

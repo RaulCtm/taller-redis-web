@@ -1,31 +1,36 @@
-# Taller Redis · Pub/Sub y Streams
+# Taller Redis · De los datos a los eventos
 
-Una web para hacer en parejas el taller de la presentación. El navegador solo necesita el enlace y una clave de clase. El servicio ejecuta Redis 8 y recibe las peticiones del navegador en el mismo contenedor.
+Práctica de 15 minutos con Redis real. Dos personas usan la misma web desde sus portátiles: primero guardan datos de visitas y consultan qué usuarios se repiten, luego prueban qué ocurre cuando un aviso llega con el receptor desconectado. Cada acción muestra el comando y su resultado en una consola.
 
-## Publicarlo desde el navegador
+## Qué vamos a hacer
 
-1. Descomprime el ZIP. En GitHub, crea un repositorio para el taller y sube los archivos que ves dentro de `taller-redis-web`, incluida la carpeta `public`. Deja `render.yaml` y `Dockerfile` en la raíz.
-2. En [Render](https://dashboard.render.com/), elige **New → Blueprint**, conecta ese repositorio y aplica la configuración. Render construye la imagen desde el Dockerfile. El plan indicado en `render.yaml` es **Free**.
-3. Cuando el servicio esté activo, abre su URL `onrender.com`. En **Environment** del servicio, consulta el valor de `LAB_KEY`. Esa es la clave de clase.
-4. Comparte el enlace y la clave con tus compañeros. También puedes mandar un solo enlace con la clave rellenada, como `https://TU-APP.onrender.com/#clave=TU_CLAVE`. Cada pareja escribe su propio código, como `P01`, `P02` o `P03`. Ambos miembros usan el mismo.
-
-Render puede suspender un servicio gratuito tras 15 minutos sin tráfico. Abre el enlace y haz una prueba justo antes del taller. El historial vive en el Redis del servicio, caduca al cabo de una hora y se borra si el servicio se reinicia.
-
-Documentación de Render · [Blueprints](https://render.com/docs/infrastructure-as-code) · [Plan gratuito](https://render.com/docs/free)
-
-## Ensayo y clase
-
-Ensaya el día anterior en dos navegadores, o dos pestañas, con un código de pareja aparte como `DEMO`. En clase reserva dos minutos para abrir el enlace y siete u ocho para las dos pruebas. El resto queda para volver a probar, comparar resultados y responder preguntas.
-
-| Paso | Receptor A | Emisor B |
+| Tiempo | Actividad | Qué debería ocurrir |
 | --- | --- | --- |
-| Pub/Sub 1 | Pulsa **Suscribirme** y espera a ver «Escuchando». | Pulsa **Enviar visita-1**. Deberías ver un receptor. |
-| Pub/Sub 2 | Pulsa **Desconectarme** y espera a ver «Fuera». | Pulsa **Enviar visita-2**. Deberías ver cero receptores. |
-| Pub/Sub 3 | Pulsa **Suscribirme** de nuevo. Llegará la visita 3. | Pulsa **Enviar visita-3** cuando A esté escuchando. |
-| Streams | Tras desconectarte de Pub/Sub, espera a que B escriba y pulsa **Leer el historial**. | Pulsa **Guardar visita-2**. Redis devuelve el ID de la entrada. |
+| 0–2 min | Abrir el enlace y entrar en pareja. | Los dos portátiles muestran el mismo código, por ejemplo `P01`. |
+| 2–6 min | Crear los conjuntos del lunes y martes, imprimirlos y cruzarlos. | Una visita repetida no duplica al usuario. En los datos de ejemplo, `ana` aparece en los dos días. |
+| 6–11 min | Suscribirse, publicar, desconectarse y volver a escuchar. | A recibe `visita-1` y `visita-3`. Cuando B envía `visita-2`, Redis devuelve cero receptores. |
+| 11–15 min | Guardar `visita-2` en un Stream y leerlo desde el otro portátil. | A ve la entrada guardada y puede comparar su ID con el que recibió B. |
 
-Pregunta de cierre · «¿En cuál de los dos casos pudiste recuperar `visita-2`?». Los botones muestran en las consolas los comandos y la respuesta de Redis. Para repetir desde un historial vacío, la pareja puede cambiar su código.
+**Ampliación opcional.** En la primera pantalla podéis guardar e incrementar un contador (`SET`, `GET`, `INCR`) y crear un perfil con país y plan (`HSET`, `HGETALL`). Dejadla para después de Streams si vais justos de tiempo.
 
-## Uso del servicio
+- [Guía de los ejercicios y resultados esperados](docs/guia-practica.md)
+- [Preparación, actualización y comprobación en Render](docs/render.md)
 
-Redis escucha en la interfaz interna del contenedor. La web solo permite suscribirse, publicar las tres visitas del ejercicio y escribir o leer el Stream de una pareja. `MAXLEN 20` limita el historial de práctica. La clave de clase está en el servidor y se valida tanto en HTTP como al abrir la suscripción. Usa una clave dedicada a esta sesión y evita introducir datos personales.
+## Para participar
+
+Entra con la URL y la clave que te dé el ponente. Usad el mismo código de pareja en ambos portátiles. En la primera actividad cada persona carga un día. En las dos siguientes elegid quién será A (receptor) y quién B (emisor). Para empezar de cero podéis entrar con otro código que nadie esté usando.
+
+## Sobre los datos de práctica
+
+La web ejecuta operaciones concretas contra Redis en el servidor. Las claves y los canales llevan el prefijo de la pareja para que los ejercicios de la clase no se mezclen. Los conjuntos conservan hasta 24 miembros cada uno. Cada Stream conserva hasta 20 entradas. Las claves de práctica caducan una hora después de la última escritura y el contenido de este Redis en memoria se pierde al reiniciar o redesplegar.
+
+## Arranque local para desarrollar
+
+Con Docker instalado en el equipo de desarrollo y desde la raíz del proyecto:
+
+```bash
+docker build -t taller-redis .
+docker run --rm -p 127.0.0.1:10000:10000 -e LAB_KEY=clave-local taller-redis
+```
+
+Abre `http://127.0.0.1:10000` en dos pestañas y entra con `clave-local`. En Render, la plataforma construye y ejecuta la misma imagen. Para participar desde el navegador basta el enlace, la clave de clase y el código de pareja.
